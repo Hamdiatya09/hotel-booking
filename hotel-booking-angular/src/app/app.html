@@ -1,0 +1,52 @@
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard">
+      <span class="brand-door" aria-hidden="true"></span>
+      <span class="brand-text">
+        <span class="brand-name">Hotel Booking</span>
+        <span class="brand-sub">Réception · Angular</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Navigation principale">
+      @for (l of links; track l.path) {
+        <a [routerLink]="l.path" routerLinkActive="active">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="l.icon" /></svg>
+          {{ l.label }}
+        </a>
+      }
+    </nav>
+
+    <p class="sidebar-foot">
+      <span class="api-dot" [class.ok]="store.apiOk()" [class.ko]="store.error()"></span>
+      <span>{{ store.loading() ? 'Connexion à l’API…' : store.error() ? 'API injoignable' : 'API connectée' }}</span>
+    </p>
+    <p class="sidebar-credit">Photos : Unsplash et Pexels</p>
+  </aside>
+
+  <main class="main" tabindex="-1">
+    @if (store.error(); as err) {
+      <div class="panel api-error">
+        <div class="empty">
+          <div class="empty-door" aria-hidden="true"></div>
+          <h3>{{ err.title }}</h3>
+          <p>{{ err.message }} Vérifiez aussi que MySQL est démarré dans XAMPP.</p>
+          <button class="btn btn-blue" (click)="store.reload()">Réessayer</button>
+        </div>
+      </div>
+    }
+    <router-outlet />
+  </main>
+</div>
+
+<div class="toasts" role="status" aria-live="polite">
+  @for (t of toasts.toasts(); track t.id) {
+    <div class="toast" [class.error]="t.error">
+      <b>{{ t.title }}</b>
+      @if (t.text) { <p>{{ t.text }}</p> }
+      @if (t.details.length) {
+        <ul>@for (d of t.details; track d) { <li>{{ d }}</li> }</ul>
+      }
+    </div>
+  }
+</div>

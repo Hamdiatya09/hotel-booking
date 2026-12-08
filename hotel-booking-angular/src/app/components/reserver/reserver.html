@@ -1,0 +1,162 @@
+<header class="hero">
+  <img [src]="heroPhoto" alt="Porte bleue traditionnelle tunisienne" (error)="removeImage($event)" />
+  <div class="hero-content">
+    <div>
+      <h1>Réserver une chambre</h1>
+      <p>Choisissez l’hôtel et les dates : seules les chambres libres sur toute la période s’affichent.</p>
+    </div>
+  </div>
+</header>
+
+@if (!store.loading() && !store.hotels().length) {
+  <div class="panel">
+    <div class="empty">
+      <div class="empty-door" aria-hidden="true"></div>
+      <h3>Aucun hôtel</h3>
+      <p>Ajoutez d’abord un hôtel et ses chambres.</p>
+      <a class="btn btn-blue" routerLink="/hotels">Gérer les hôtels</a>
+    </div>
+  </div>
+} @else {
+  <form class="panel search-bar" (ngSubmit)="search()">
+    <div class="field">
+      <label for="s-hotel">Hôtel</label>
+      <select class="input" id="s-hotel" name="hotelId" [(ngModel)]="hotelId">
+        @for (h of store.hotels(); track h.id) {
+          <option [ngValue]="h.id">{{ h.name }}, {{ h.city }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="s-in">Arrivée</label>
+      <input class="input" type="date" id="s-in" name="checkIn" [min]="minDate" [(ngModel)]="checkIn" (ngModelChange)="onCheckInChange()" required />
+    </div>
+    <div class="field">
+      <label for="s-out">Départ</label>
+      <input class="input" type="date" id="s-out" name="checkOut" [min]="checkIn" [(ngModel)]="checkOut" required />
+    </div>
+    <div class="field">
+      <label for="s-p">Personnes</label>
+      <input class="input" type="number" id="s-p" name="persons" min="1" max="10" [(ngModel)]="persons" />
+    </div>
+    <button class="btn btn-blue" type="submit">Voir les chambres libres</button>
+  </form>
+
+  @if (searching()) {
+    <div class="doors">
+      <div class="skeleton" style="height: 340px"></div>
+      <div class="skeleton" style="height: 340px"></div>
+      <div class="skeleton" style="height: 340px"></div>
+    </div>
+  } @else if (searchError(); as err) {
+    <div class="panel">
+      <div class="empty"><div class="empty-door" aria-hidden="true"></div><h3>{{ err.title }}</h3><p>{{ err.message }}</p></div>
+    </div>
+  } @else if (results(); as rooms) {
+    @if (rooms.length) {
+      <p class="panel-note" style="margin-bottom: 16px">
+        {{ plural(rooms.length, 'chambre libre', 'chambres libres') }} à <b>{{ hotelName() }}</b>,
+        du {{ fmtDate(checkIn) }} au {{ fmtDate(checkOut) }} ({{ plural(nights(), 'nuit', 'nuits') }}).
+      </p>
+      <div class="doors">
+        @for (r of rooms; track r.id) {
+          <article class="door">
+            <div class="door-arch photo">
+              <img [src]="roomPhoto(type(r), 600)" [alt]="'Chambre ' + type(r).name" (error)="removeImage($event)" />
+              <span class="door-plate">{{ r.number }}</span>
+            </div>
+            <div class="door-body">
+              <h3 class="door-type">{{ type(r).name }}</h3>
+              <p class="door-meta">{{ plural(type(r).capacity, 'personne', 'personnes') }}, étage {{ r.floor }}</p>
+              @if (type(r).description) {
+                <p class="door-meta">{{ type(r).description }}</p>
+              }
+              <div class="door-price">
+                <b>{{ type(r).basePrice * nights() | money }}</b><span>{{ type(r).basePrice | money }} / nuit</span>
+              </div>
+              <button class="btn btn-primary" (click)="openBooking(r)">Réserver la {{ r.number }}</button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="panel">
+        <div class="empty">
+          <div class="empty-door" aria-hidden="true"></div>
+          <h3>Aucune chambre libre</h3>
+          <p>Rien de disponible à {{ hotelName() }} pour {{ plural(persons, 'personne', 'personnes') }} du {{ fmtDate(checkIn) }} au {{ fmtDate(checkOut) }}. Essayez d’autres dates ou un autre hôtel.</p>
+        </div>
+      </div>
+    }
+  }
+}
+
+<!-- Fenêtre de réservation : composant enfant Modal -->
+@if (selectedRoom(); as room) {
+  <app-modal #modal
+    [title]="'Chambre ' + room.number + ', ' + type(room).name"
+    [subtitle]="hotelName() + ', du ' + fmtDate(checkIn) + ' au ' + fmtDate(checkOut)"
+    [photo]="roomPhoto(type(room), 1100)"
+    (closed)="selectedRoom.set(null)">
+    <form (ngSubmit)="confirm(modal)">
+      <div class="modal-body">
+        <div class="field full">
+          <label for="b-guest">Client</label>
+          <div style="display: flex; gap: 8px">
+            <select class="input" id="b-guest" name="guest" [(ngModel)]="guestId" style="flex: 1">
+              <option [ngValue]="null">Choisir un client</option>
+              @for (g of sortedGuests(); track g.id) {
+                <option [ngValue]="g.id">{{ fullName(g) }}, {{ g.email }}</option>
+              }
+            </select>
+            <button type="button" class="btn btn-ghost" (click)="newGuestOpen = !newGuestOpen">+ Nouveau</button>
+          </div>
+        </div>
+
+        @if (newGuestOpen) {
+          <div class="field"><label for="n-first">Prénom</label><input class="input" id="n-first" name="nFirst" [(ngModel)]="newGuest.firstName" /></div>
+          <div class="field"><label for="n-last">Nom</label><input class="input" id="n-last" name="nLast" [(ngModel)]="newGuest.lastName" /></div>
+          <div class="field"><label for="n-mail">Email</label><input class="input" id="n-mail" type="email" name="nMail" [(ngModel)]="newGuest.email" /></div>
+          <div class="field"><label for="n-phone">Téléphone</label><input class="input" id="n-phone" name="nPhone" [(ngModel)]="newGuest.phone" /></div>
+          <div class="full"><button type="button" class="btn btn-blue btn-sm" (click)="addGuest()">Ajouter ce client</button></div>
+        }
+
+        <div class="field full">
+          <label>Services en plus</label>
+          <div class="checks">
+            @for (x of store.extras(); track x.id) {
+              <label class="check">
+                <input type="checkbox" [checked]="chosenExtras().includes(x.id!)" (change)="toggleExtra(x, $any($event.target).checked)" />
+                @if (extraPhoto(x, 120); as src) {
+                  <span class="thumb thumb-sm"><img [src]="src" alt="" (error)="removeImage($event)" /></span>
+                }
+                {{ x.name }} <span class="price">{{ x.price | money }}</span>
+              </label>
+            } @empty {
+              <p class="panel-note">Aucun service proposé.</p>
+            }
+          </div>
+        </div>
+
+        <div class="recap">
+          <div class="recap-row"><span>{{ plural(nights(), 'nuit', 'nuits') }} × {{ type(room).basePrice | money }}</span><span>{{ baseTotal() | money }}</span></div>
+          <div class="recap-row"><span>Services</span><span>{{ extrasTotal() | money }}</span></div>
+          <div class="recap-total"><span>Total estimé</span><b>{{ baseTotal() + extrasTotal() | money }}</b></div>
+          <p class="panel-note">Le total définitif est calculé par le serveur. La réservation reste en attente jusqu’au paiement complet.</p>
+        </div>
+
+        @if (formError(); as err) {
+          <div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}
+            @if (err.details.length) {
+              <ul>@for (d of err.details; track d) { <li>{{ d }}</li> }</ul>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="modal.close()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">Confirmer la réservation</button>
+      </div>
+    </form>
+  </app-modal>
+}
