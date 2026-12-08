@@ -1,0 +1,131 @@
+<header class="hero">
+  <img [src]="heroPhoto" alt="Ruelle blanche et bleue de Sidi Bou Saïd" (error)="removeImage($event)" />
+  <div class="hero-content">
+    <div>
+      <h1>Tableau de bord</h1>
+      <p>{{ dateLong() }}. {{ plural(arrivalsToday(), 'arrivée', 'arrivées') }} aujourd’hui.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-primary" routerLink="/reserver">+ Nouvelle réservation</a>
+    </div>
+  </div>
+</header>
+
+<section class="stats" aria-label="Chiffres clés">
+  <div class="panel stat">
+    <p class="stat-label">Réservations en cours</p>
+    <p class="stat-value">{{ active().length }}</p>
+    <p class="stat-foot">{{ pending() }} en attente de paiement</p>
+  </div>
+  <div class="panel stat">
+    <p class="stat-label">Chambres en service</p>
+    <p class="stat-value">{{ store.rooms().length - maintenance() }}<small>/ {{ store.rooms().length }}</small></p>
+    <p class="stat-foot">{{ plural(maintenance(), 'chambre en maintenance', 'chambres en maintenance') }}</p>
+  </div>
+  <div class="panel stat">
+    <p class="stat-label">Encaissé</p>
+    <p class="stat-value">{{ cashed() | money }}</p>
+    <p class="stat-foot">{{ plural(store.payments().length, 'paiement', 'paiements') }}</p>
+  </div>
+  <div class="panel stat">
+    <p class="stat-label">Clients</p>
+    <p class="stat-value">{{ store.guests().length }}</p>
+    <p class="stat-foot">{{ plural(store.hotels().length, 'hôtel', 'hôtels') }} dans la chaîne</p>
+  </div>
+</section>
+
+<div class="dash-grid">
+  <div class="dash-col">
+    <section class="panel">
+      <div class="panel-head"><h2>Les chambres aujourd’hui</h2></div>
+      <div class="panel-body rooms-today">
+        @for (h of store.hotels(); track h.id) {
+          <div class="with-thumb" style="align-items: flex-start">
+            <span class="thumb thumb-round"><img [src]="hotelPhoto(h, 160)" alt="" (error)="removeImage($event)" /></span>
+            <div>
+              <p style="font-weight: 600; margin-bottom: 8px">{{ h.name }} <span class="cell-sub">{{ h.city }}</span></p>
+              <div class="mini-doors">
+                @for (r of sortedRooms(h.id); track r.id) {
+                  <span class="mini-door" [class]="'mini-door ' + doorClass(r)" [title]="'Chambre ' + r.number + ' : ' + doorState(r)">{{ r.number }}</span>
+                } @empty {
+                  <p class="panel-note">Aucune chambre.</p>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <p class="panel-note">Aucun hôtel pour l’instant.</p>
+        }
+        <p class="panel-note legend">
+          <span><span class="mini-door dot"></span> Libre</span>
+          <span><span class="mini-door taken dot"></span> Occupée</span>
+          <span><span class="mini-door maintenance dot"></span> En maintenance</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Prochaines arrivées</h2>
+        <a routerLink="/reservations" class="btn btn-ghost btn-sm">Toutes les réservations</a>
+      </div>
+      <div class="panel-body">
+        <ul class="arrivals">
+          @for (r of upcoming(); track r.id) {
+            <li>
+              <span class="date-chip"><b>{{ day(r.checkIn) }}</b><span>{{ fmtDate(r.checkIn, { month: 'short' }) }}</span></span>
+              <span>
+                <span class="arrival-who">{{ fullName($any(r.guest)) }}</span><br />
+                <span class="arrival-where">{{ $any(r.room).hotel?.name }}, chambre {{ $any(r.room).number }}, {{ plural(nights(r.checkIn, r.checkOut), 'nuit', 'nuits') }}</span>
+              </span>
+              <span class="pill" [class]="'pill ' + r.status">{{ r.status | statut }}</span>
+            </li>
+          } @empty {
+            <div class="empty">
+              <div class="empty-door" aria-hidden="true"></div>
+              <h3>Aucune arrivée prévue</h3>
+              <p>Les prochaines réservations apparaîtront ici.</p>
+              <a class="btn btn-primary" routerLink="/reserver">Réserver une chambre</a>
+            </div>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="dash-col">
+    <section class="panel">
+      <div class="panel-head"><h2>Chiffre d’affaires par hôtel</h2></div>
+      <div class="panel-body">
+        <div class="bars">
+          @for (r of revenue(); track r.hotelName) {
+            <div class="bar-row">
+              <span class="bar-name">{{ r.hotelName }}</span>
+              <span class="bar-amount">{{ r.revenue | money }}</span>
+              <span class="bar-track"><span class="bar-fill" [style.width]="barWidth(r)"></span></span>
+            </div>
+          } @empty {
+            <p class="panel-note">Aucun paiement encaissé pour l’instant.</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Clients les plus fidèles</h2></div>
+      <div class="panel-body">
+        <ul class="people">
+          @for (g of topGuests(); track g.guestId) {
+            <li>
+              <span class="avatar">{{ initials(g) }}</span>
+              <span class="cell-main">{{ g.firstName }} {{ g.lastName }}</span>
+              <span class="count">{{ plural(g.reservationCount, 'réservation', 'réservations') }}</span>
+            </li>
+          } @empty {
+            <p class="panel-note">Le classement apparaîtra après les premières réservations.</p>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>

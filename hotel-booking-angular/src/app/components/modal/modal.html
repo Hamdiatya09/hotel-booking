@@ -1,0 +1,19 @@
+<dialog class="modal" #dlg (close)="closed.emit()" [attr.aria-label]="title()">
+  <div class="modal-card">
+    @if (photo()) {
+      <div class="modal-photo"><img [src]="photo()" alt="" (error)="$any($event.target).remove()" /></div>
+    }
+    <div class="modal-head">
+      <div>
+        <h2>{{ title() }}</h2>
+        @if (subtitle()) {
+          <p>{{ subtitle() }}</p>
+        }
+      </div>
+      <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    <ng-content />
+  </div>
+</dialog>

@@ -119,6 +119,33 @@ Tests unitaires : `mvn test`
 
 ## 9. Auteur
 
+## 10. Interfaces web (front-end)
+
+Le projet a deux interfaces qui appellent la même API REST.
+
+### Interface HTML / JavaScript (servie par Spring Boot)
+
+Fichiers dans `src/main/resources/static/` (`index.html`, `css/app.css`, `js/app.js`).
+Lancer Spring Boot puis ouvrir `http://localhost:8080`. Pages : tableau de bord, réserver, réservations (encaisser, arrivée, départ, annuler), hôtels et chambres, clients, services.
+
+### Interface Angular
+
+Projet Angular 22 dans `hotel-booking-angular/` : composants (`components/`), un service par entité (`services/`), pipes `money` et `statut`, routes dans `app.routes.ts`.
+
+1. Lancer Spring Boot.
+2. Dans `hotel-booking-angular/` : `npm install` puis `ng serve` (ou double-clic sur `lancer.bat`).
+3. Ouvrir `http://localhost:4200`.
+
+`proxy.conf.json` envoie les appels `/api` vers Spring Boot (pas besoin de CORS). Mettre dans `target` le port du back-end (8080 par défaut).
+
+## 11. Documents
+
+| Fichier | Contenu |
+|---|---|
+| `docs/hotel_db.sql` | Base de données (tables + données de départ) à importer dans phpMyAdmin |
+| `docs/Presentation-Hotel-Booking.html` | Présentation animée (ouvrir avec Chrome, flèches pour changer de slide) |
+| `docs/Hotel-Booking-Fonctions-predefinies.pdf` | Explication des fonctions prédéfinies (Spring, JPA, Java, Angular) |
+
 ## Équipe et répartition du travail
 
 | Membre | Partie |

@@ -1,0 +1,4 @@
+.rooms-today { display: flex; flex-direction: column; gap: 18px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; }
+.mini-door.dot { display: inline-block; width: 12px; height: 16px; vertical-align: -3px; padding: 0; }
+.bar-fill { display: block; }

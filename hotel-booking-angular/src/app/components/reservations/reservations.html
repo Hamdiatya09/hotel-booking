@@ -1,0 +1,136 @@
+<header class="page-head">
+  <div>
+    <h1>Réservations</h1>
+    <p>{{ plural(store.reservations().length, 'réservation', 'réservations') }} au total</p>
+  </div>
+  <div class="head-actions"><a class="btn btn-primary" routerLink="/reserver">+ Nouvelle réservation</a></div>
+</header>
+
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filtrer par statut">
+    @for (f of filters; track f[0]) {
+      <button class="chip" [attr.aria-pressed]="filter() === f[0]" (click)="filter.set($any(f[0]))">{{ f[1] }}<span class="n">{{ count(f[0]) }}</span></button>
+    }
+  </div>
+  <input class="input search-input" type="search" placeholder="Rechercher un client ou une chambre" aria-label="Rechercher" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+</div>
+
+<section class="panel">
+  @if (rows().length) {
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>N°</th><th>Client</th><th>Chambre</th><th>Séjour</th><th class="num">Total</th><th>Payé</th><th>Statut</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr>
+              <td class="cell-sub">#{{ r.id }}</td>
+              <td><div class="cell-main">{{ fullName(guest(r)) }}</div><div class="cell-sub">{{ guest(r).email }}</div></td>
+              <td>
+                <div class="with-thumb">
+                  <span class="thumb"><img [src]="roomPhoto($any(room(r).roomType), 120)" alt="" (error)="removeImage($event)" /></span>
+                  <div><div class="cell-main nowrap">Chambre {{ room(r).number }}</div><div class="cell-sub">{{ hotelName(r) }}, {{ typeName(r) }}</div></div>
+                </div>
+              </td>
+              <td>
+                <div class="nowrap">{{ fmtDate(r.checkIn, { day: 'numeric', month: 'short' }) }} au {{ fmtDate(r.checkOut, { day: 'numeric', month: 'short' }) }}</div>
+                <div class="cell-sub">{{ year(r.checkIn) }}, {{ plural(nights(r.checkIn, r.checkOut), 'nuit', 'nuits') }}@if (extrasText(r)) {, {{ extrasText(r) }}}</div>
+              </td>
+              <td class="num cell-main">{{ total(r) | money }}</td>
+              <td class="paid">
+                <div class="cell-sub">{{ paid(r) | money }}</div>
+                <div class="paid-track"><div class="paid-fill" [style.width.%]="paidPct(r)"></div></div>
+              </td>
+              <td><span [class]="'pill ' + r.status">{{ r.status | statut }}</span></td>
+              <td class="actions">
+                @if (isOpen(r) && paid(r) < total(r)) {
+                  <button class="btn btn-blue btn-sm" (click)="openPay(r)">Encaisser</button>
+                }
+                @if (r.status === 'CONFIRMED') {
+                  <button class="btn btn-ghost btn-sm" (click)="changeStatus(r, 'CHECKED_IN')">Arrivée</button>
+                }
+                @if (r.status === 'CHECKED_IN') {
+                  <button class="btn btn-ghost btn-sm" (click)="changeStatus(r, 'CHECKED_OUT')">Départ</button>
+                }
+                <button class="icon-btn" (click)="openList(r)" title="Voir les paiements" [attr.aria-label]="'Voir les paiements de la réservation ' + r.id">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
+                </button>
+                @if (isOpen(r)) {
+                  <button class="icon-btn danger" (click)="openCancel(r)" title="Annuler la réservation" [attr.aria-label]="'Annuler la réservation ' + r.id">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M6.5 6.5l11 11" /></svg>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty">
+      <div class="empty-door" aria-hidden="true"></div>
+      @if (store.reservations().length) {
+        <h3>Aucun résultat</h3><p>Changez le filtre ou la recherche.</p>
+      } @else {
+        <h3>Aucune réservation</h3><p>Les réservations créées apparaîtront ici.</p>
+        <a class="btn btn-primary" routerLink="/reserver">Réserver une chambre</a>
+      }
+    </div>
+  }
+</section>
+
+<!-- Fenêtres : encaisser, liste des paiements, annuler -->
+@if (dialog(); as d) {
+  @switch (d.kind) {
+    @case ('pay') {
+      <app-modal #m title="Encaisser un paiement" [subtitle]="'Réservation #' + d.r.id + ', ' + fullName(guest(d.r)) + ', chambre ' + room(d.r).number" (closed)="dialog.set(null)">
+        <form (ngSubmit)="pay(d.r, m)">
+          <div class="modal-body">
+            <div class="recap">
+              <div class="recap-row"><span>Total du séjour</span><span>{{ total(d.r) | money }}</span></div>
+              <div class="recap-row"><span>Déjà payé</span><span>{{ paid(d.r) | money }}</span></div>
+              <div class="recap-total"><span>Reste à payer</span><b>{{ remaining(d.r) | money }}</b></div>
+            </div>
+            <div class="field"><label for="p-amount">Montant (DT)</label>
+              <input class="input" id="p-amount" type="number" name="amount" min="0.01" [max]="remaining(d.r)" step="0.01" [(ngModel)]="amount" required /></div>
+            <div class="field"><label for="p-method">Moyen de paiement</label>
+              <select class="input" id="p-method" name="method" [(ngModel)]="method">
+                @for (m of methods; track m[0]) { <option [ngValue]="m[0]">{{ m[1] }}</option> }
+              </select></div>
+            @if (formError(); as err) { <div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}</div> }
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-ghost" (click)="m.close()">Annuler</button>
+            <button type="submit" class="btn btn-blue" [disabled]="saving()">Encaisser</button>
+          </div>
+        </form>
+      </app-modal>
+    }
+    @case ('list') {
+      <app-modal #m [title]="'Paiements de la réservation #' + d.r.id" [subtitle]="fullName(guest(d.r)) + ', total ' + (total(d.r) | money)" (closed)="dialog.set(null)">
+        <div class="modal-body">
+          @if (payments().length) {
+            <ul class="pay-list full">
+              @for (p of payments(); track p.id) {
+                <li><span>{{ paymentDate(p) }}<br /><span class="cell-sub">{{ p.method | statut }}</span></span><b>{{ p.amount | money }}</b></li>
+              }
+            </ul>
+          } @else {
+            <p class="panel-note full">Aucun paiement pour cette réservation.</p>
+          }
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-ghost" (click)="m.close()">Fermer</button></div>
+      </app-modal>
+    }
+    @case ('cancel') {
+      <app-modal #m title="Annuler cette réservation ?" [subtitle]="fullName(guest(d.r)) + ', chambre ' + room(d.r).number + ', du ' + fmtDate(d.r.checkIn) + ' au ' + fmtDate(d.r.checkOut) + '. La chambre redeviendra libre sur ces dates.'" (closed)="dialog.set(null)">
+        @if (formError(); as err) { <div class="modal-body"><div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}</div></div> }
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" (click)="m.close()">Garder</button>
+          <button type="button" class="btn btn-delete" (click)="cancel(d.r, m)">Annuler la réservation</button>
+        </div>
+      </app-modal>
+    }
+  }
+}

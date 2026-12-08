@@ -1,0 +1,166 @@
+<header class="page-head">
+  <div>
+    <h1>Hôtels et chambres</h1>
+    <p>{{ plural(store.hotels().length, 'hôtel', 'hôtels') }}, {{ plural(store.rooms().length, 'chambre', 'chambres') }}, {{ plural(store.roomTypes().length, 'type de chambre', 'types de chambre') }}</p>
+  </div>
+  <div class="head-actions"><button class="btn btn-blue" (click)="openAdd()">+ {{ addLabel() }}</button></div>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" [attr.aria-selected]="tab() === 'hotels'" (click)="tab.set('hotels')">Hôtels</button>
+  <button class="tab" role="tab" [attr.aria-selected]="tab() === 'rooms'" (click)="tab.set('rooms')">Chambres</button>
+  <button class="tab" role="tab" [attr.aria-selected]="tab() === 'types'" (click)="tab.set('types')">Types de chambre</button>
+</div>
+
+@switch (tab()) {
+  @case ('hotels') {
+    <div class="hotel-grid">
+      @for (h of store.hotels(); track h.id) {
+        <article class="panel hotel-card">
+          <div class="hotel-cover">
+            <img [src]="hotelPhoto(h)" [alt]="'Photo de ' + h.name" (error)="removeImage($event)" />
+            <span class="stars-badge"><span class="stars">{{ stars(h.stars) }}<span style="color: #d5dce5">{{ greyStars(h.stars) }}</span></span></span>
+          </div>
+          <div class="hotel-content">
+            <div class="hotel-top"><h3>{{ h.name }}</h3></div>
+            <p class="hotel-addr">{{ h.address }}, {{ h.city }}</p>
+            <div class="mini-doors">
+              @for (r of store.roomsOf(h.id); track r.id) {
+                <span [class]="doorClass(r)">{{ r.number }}</span>
+              }
+            </div>
+            <div class="hotel-foot">
+              <span>{{ plural(store.roomsOf(h.id).length, 'chambre', 'chambres') }}</span>
+              <span>
+                <button class="icon-btn" (click)="editHotel(h)" title="Modifier" [attr.aria-label]="'Modifier ' + h.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+                </button>
+                <button class="icon-btn danger" (click)="askDelete('hotel', h.id!, h.name)" title="Supprimer" [attr.aria-label]="'Supprimer ' + h.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                </button>
+              </span>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="panel"><div class="empty"><div class="empty-door"></div><h3>Aucun hôtel</h3><p>Commencez par ajouter le premier hôtel de la chaîne.</p></div></div>
+      }
+    </div>
+  }
+  @case ('rooms') {
+    <section class="panel">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Chambre</th><th>Type</th><th>Étage</th><th class="num">Prix / nuit</th><th>État</th><th class="actions"></th></tr></thead>
+          <tbody>
+            @for (r of sortedRooms(); track r.id) {
+              <tr>
+                <td><div class="with-thumb"><span class="thumb"><img [src]="roomPhoto(typeOf(r), 120)" alt="" (error)="removeImage($event)" /></span>
+                  <div><div class="cell-main">Chambre {{ r.number }}</div><div class="cell-sub">{{ hotelOf(r).name }}</div></div></div></td>
+                <td>{{ typeOf(r).name }} <span class="cell-sub">({{ typeOf(r).capacity }} pers.)</span></td>
+                <td>{{ r.floor }}</td>
+                <td class="num">{{ typeOf(r).basePrice | money }}</td>
+                <td><span [class]="'pill ' + r.status">{{ r.status | statut }}</span></td>
+                <td class="actions">
+                  <button class="icon-btn" (click)="editRoom(r)" title="Modifier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></button>
+                  <button class="icon-btn danger" (click)="askDelete('room', r.id!, 'la chambre ' + r.number)" title="Supprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6"><div class="empty"><h3>Aucune chambre</h3><p>Ajoutez des chambres à vos hôtels.</p></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  @case ('types') {
+    <section class="panel">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Type</th><th>Capacité</th><th class="num">Prix / nuit</th><th>Chambres</th><th class="actions"></th></tr></thead>
+          <tbody>
+            @for (t of store.roomTypes(); track t.id) {
+              <tr>
+                <td><div class="with-thumb"><span class="thumb thumb-lg"><img [src]="roomPhoto(t, 200)" alt="" (error)="removeImage($event)" /></span>
+                  <div><div class="cell-main">{{ t.name }}</div><div class="cell-sub">{{ t.description }}</div></div></div></td>
+                <td>{{ plural(t.capacity, 'personne', 'personnes') }}</td>
+                <td class="num">{{ t.basePrice | money }}</td>
+                <td>{{ roomsOfType(t) }}</td>
+                <td class="actions">
+                  <button class="icon-btn" (click)="editType(t)" title="Modifier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></button>
+                  <button class="icon-btn danger" (click)="askDelete('type', t.id!, t.name)" title="Supprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5"><div class="empty"><h3>Aucun type de chambre</h3><p>Créez les types (Simple, Double, Suite) avec leur prix par nuit.</p></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}
+
+<!-- Formulaire d'ajout / modification -->
+@if (editing(); as e) {
+  <app-modal #m [title]="formTitle()" (closed)="editing.set(null)">
+    <form (ngSubmit)="save(m)">
+      <div class="modal-body">
+        @switch (e.kind) {
+          @case ('hotel') {
+            <div class="field full"><label for="h-name">Nom de l’hôtel</label><input class="input" id="h-name" name="name" [(ngModel)]="hotelForm.name" required /></div>
+            <div class="field"><label for="h-city">Ville</label><input class="input" id="h-city" name="city" [(ngModel)]="hotelForm.city" required /></div>
+            <div class="field"><label for="h-stars">Étoiles (1 à 5)</label><input class="input" id="h-stars" type="number" min="1" max="5" name="stars" [(ngModel)]="hotelForm.stars" required /></div>
+            <div class="field full"><label for="h-addr">Adresse</label><input class="input" id="h-addr" name="address" [(ngModel)]="hotelForm.address" required /></div>
+          }
+          @case ('room') {
+            <div class="field full"><label for="r-hotel">Hôtel</label>
+              <select class="input" id="r-hotel" name="hotelId" [(ngModel)]="roomForm.hotelId" required>
+                <option [ngValue]="null">Choisir un hôtel</option>
+                @for (h of store.hotels(); track h.id) { <option [ngValue]="h.id">{{ h.name }}, {{ h.city }}</option> }
+              </select></div>
+            <div class="field"><label for="r-num">Numéro</label><input class="input" id="r-num" name="number" placeholder="101" [(ngModel)]="roomForm.number" required /></div>
+            <div class="field"><label for="r-floor">Étage</label><input class="input" id="r-floor" type="number" min="0" name="floor" [(ngModel)]="roomForm.floor" required /></div>
+            <div class="field"><label for="r-type">Type de chambre</label>
+              <select class="input" id="r-type" name="roomTypeId" [(ngModel)]="roomForm.roomTypeId" required>
+                <option [ngValue]="null">Choisir un type</option>
+                @for (t of store.roomTypes(); track t.id) { <option [ngValue]="t.id">{{ t.name }} ({{ t.capacity }} pers.)</option> }
+              </select></div>
+            <div class="field"><label for="r-status">État</label>
+              <select class="input" id="r-status" name="status" [(ngModel)]="roomForm.status">
+                <option value="ACTIVE">En service</option>
+                <option value="MAINTENANCE">En maintenance</option>
+              </select></div>
+          }
+          @case ('type') {
+            <div class="field"><label for="t-name">Nom</label><input class="input" id="t-name" name="name" placeholder="Double, Suite…" [(ngModel)]="typeForm.name" required /></div>
+            <div class="field"><label for="t-cap">Capacité (personnes)</label><input class="input" id="t-cap" type="number" min="1" name="capacity" [(ngModel)]="typeForm.capacity" required /></div>
+            <div class="field"><label for="t-price">Prix par nuit (DT)</label><input class="input" id="t-price" type="number" min="0" step="0.01" name="basePrice" [(ngModel)]="typeForm.basePrice" required /></div>
+            <div class="field full"><label for="t-desc">Description</label><textarea class="input" id="t-desc" name="description" [(ngModel)]="typeForm.description"></textarea></div>
+          }
+        }
+        @if (formError(); as err) {
+          <div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}
+            @if (err.details.length) { <ul>@for (d of err.details; track d) { <li>{{ d }}</li> }</ul> }
+          </div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="m.close()">Annuler</button>
+        <button type="submit" class="btn btn-blue">Enregistrer</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- Confirmation de suppression -->
+@if (deleting(); as d) {
+  <app-modal #m title="Supprimer définitivement ?" [subtitle]="'Vous allez supprimer ' + d.name + '. Cette action ne peut pas être annulée.'" (closed)="deleting.set(null)">
+    @if (formError(); as err) { <div class="modal-body"><div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}</div></div> }
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" (click)="m.close()">Garder</button>
+      <button type="button" class="btn btn-delete" (click)="confirmDelete(m)">Supprimer</button>
+    </div>
+  </app-modal>
+}

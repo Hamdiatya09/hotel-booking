@@ -1,0 +1,79 @@
+<header class="page-head">
+  <div>
+    <h1>Clients</h1>
+    <p>{{ plural(store.guests().length, 'client enregistré', 'clients enregistrés') }}</p>
+  </div>
+  <div class="head-actions"><button class="btn btn-blue" (click)="openAdd()">+ Ajouter un client</button></div>
+</header>
+
+<div class="toolbar">
+  <span></span>
+  <input class="input search-input" type="search" placeholder="Rechercher par nom ou email" aria-label="Rechercher un client" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+</div>
+
+<section class="panel">
+  @if (rows().length) {
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Client</th><th>Email</th><th>Téléphone</th><th>Réservations</th><th class="actions"></th></tr></thead>
+        <tbody>
+          @for (g of rows(); track g.id) {
+            <tr>
+              <td><div class="who"><span class="avatar">{{ initials(g) }}</span><span class="cell-main">{{ fullName(g) }}</span></div></td>
+              <td>{{ g.email }}</td>
+              <td>{{ g.phone }}</td>
+              <td>{{ reservationsOf(g) }}</td>
+              <td class="actions">
+                <button class="icon-btn" (click)="openEdit(g)" title="Modifier" [attr.aria-label]="'Modifier ' + fullName(g)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+                </button>
+                <button class="icon-btn danger" (click)="formError.set(null); deleting.set(g)" title="Supprimer" [attr.aria-label]="'Supprimer ' + fullName(g)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty">
+      <div class="empty-door" aria-hidden="true"></div>
+      <h3>{{ store.guests().length ? 'Aucun résultat' : 'Aucun client' }}</h3>
+      <p>{{ store.guests().length ? 'Essayez un autre nom.' : 'Ajoutez votre premier client.' }}</p>
+    </div>
+  }
+</section>
+
+@if (editId() !== undefined) {
+  <app-modal #m [title]="editId() ? 'Modifier le client' : 'Nouveau client'" (closed)="editId.set(undefined)">
+    <form (ngSubmit)="save(m)">
+      <div class="modal-body">
+        <div class="field"><label for="g-first">Prénom</label><input class="input" id="g-first" name="firstName" [(ngModel)]="form.firstName" required /></div>
+        <div class="field"><label for="g-last">Nom</label><input class="input" id="g-last" name="lastName" [(ngModel)]="form.lastName" required /></div>
+        <div class="field full"><label for="g-mail">Email</label><input class="input" id="g-mail" type="email" name="email" [(ngModel)]="form.email" required /></div>
+        <div class="field full"><label for="g-phone">Téléphone</label><input class="input" id="g-phone" type="tel" name="phone" placeholder="+216 20 111 222" [(ngModel)]="form.phone" />
+          <span class="hint">8 à 15 chiffres, avec + au début si besoin.</span></div>
+        @if (formError(); as err) {
+          <div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}
+            @if (err.details.length) { <ul>@for (d of err.details; track d) { <li>{{ d }}</li> }</ul> }
+          </div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="m.close()">Annuler</button>
+        <button type="submit" class="btn btn-blue">Enregistrer</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (deleting(); as g) {
+  <app-modal #m title="Supprimer définitivement ?" [subtitle]="'Vous allez supprimer ' + fullName(g) + '. Cette action ne peut pas être annulée.'" (closed)="deleting.set(null)">
+    @if (formError(); as err) { <div class="modal-body"><div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}</div></div> }
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" (click)="m.close()">Garder</button>
+      <button type="button" class="btn btn-delete" (click)="confirmDelete(g, m)">Supprimer</button>
+    </div>
+  </app-modal>
+}

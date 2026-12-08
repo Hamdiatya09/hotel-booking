@@ -1,0 +1,72 @@
+<header class="page-head">
+  <div>
+    <h1>Services</h1>
+    <p>Les services que le client peut ajouter à son séjour, facturés une fois par réservation.</p>
+  </div>
+  <div class="head-actions"><button class="btn btn-blue" (click)="openAdd()">+ Ajouter un service</button></div>
+</header>
+
+<section class="panel">
+  @if (store.extras().length) {
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Service</th><th class="num">Prix</th><th>Réservations</th><th class="actions"></th></tr></thead>
+        <tbody>
+          @for (x of store.extras(); track x.id) {
+            <tr>
+              <td><div class="with-thumb">
+                @if (extraPhoto(x, 200); as src) { <span class="thumb thumb-lg"><img [src]="src" alt="" (error)="removeImage($event)" /></span> }
+                <span class="cell-main">{{ x.name }}</span></div></td>
+              <td class="num">{{ x.price | money }}</td>
+              <td>{{ usedIn(x) }}</td>
+              <td class="actions">
+                <button class="icon-btn" (click)="openEdit(x)" title="Modifier" [attr.aria-label]="'Modifier ' + x.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+                </button>
+                <button class="icon-btn danger" (click)="formError.set(null); deleting.set(x)" title="Supprimer" [attr.aria-label]="'Supprimer ' + x.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty">
+      <div class="empty-door" aria-hidden="true"></div>
+      <h3>Aucun service</h3>
+      <p>Ajoutez par exemple le petit-déjeuner ou le transfert aéroport.</p>
+    </div>
+  }
+</section>
+
+@if (editId() !== undefined) {
+  <app-modal #m [title]="editId() ? 'Modifier le service' : 'Nouveau service'" (closed)="editId.set(undefined)">
+    <form (ngSubmit)="save(m)">
+      <div class="modal-body">
+        <div class="field full"><label for="x-name">Nom du service</label><input class="input" id="x-name" name="name" placeholder="Petit-déjeuner, Spa…" [(ngModel)]="form.name" required /></div>
+        <div class="field"><label for="x-price">Prix (DT)</label><input class="input" id="x-price" type="number" min="0" step="0.01" name="price" [(ngModel)]="form.price" required /></div>
+        @if (formError(); as err) {
+          <div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}
+            @if (err.details.length) { <ul>@for (d of err.details; track d) { <li>{{ d }}</li> }</ul> }
+          </div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="m.close()">Annuler</button>
+        <button type="submit" class="btn btn-blue">Enregistrer</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (deleting(); as x) {
+  <app-modal #m title="Supprimer définitivement ?" [subtitle]="'Vous allez supprimer ' + x.name + '. Cette action ne peut pas être annulée.'" (closed)="deleting.set(null)">
+    @if (formError(); as err) { <div class="modal-body"><div class="form-error full"><b>{{ err.title }} :</b> {{ err.message }}</div></div> }
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" (click)="m.close()">Garder</button>
+      <button type="button" class="btn btn-delete" (click)="confirmDelete(x, m)">Supprimer</button>
+    </div>
+  </app-modal>
+}

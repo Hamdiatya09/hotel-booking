@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Hotel Booking – Présentation animée</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0B1424;overflow:hidden}
+*{box-sizing:border-box}
+h1,h2,h3,p,table{margin:0}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center}
+#stage>section{position:absolute;inset:0;width:1920px;height:1080px;display:none}
+#stage>section.on{display:flex}
+aside{display:none}
+x-shape{display:block;flex:none}
+x-shape[kind="arrow-right"]{clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%)}
+x-icon{display:none}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.35em .6em;text-align:left}
+#nav{position:fixed;right:16px;bottom:12px;color:#8CA3C2;font:14px Figtree,Arial,sans-serif}
+:root{
+  --night:#0A3161; --night2:#13447F; --blue:#1565C0; --sky:#E3EEFB;
+  --wall:#F6F8FB; --chalk:#FBFCFE; --line:#D3DCE8;
+  --ink:#142033; --muted:#4F5F74; --bloom:#C2185B; --bloom-soft:#FBE4EC;
+  --head:'Bricolage Grotesque', Arial, sans-serif;
+}
+body{font-family:'Figtree', Arial, sans-serif;color:var(--ink)}
+section{counter-increment:page;background:var(--wall);color:var(--ink);padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px}
+section.dark{background:var(--night);color:var(--chalk)}
+section.bloom{background:var(--bloom);color:var(--chalk)}
+
+h1{font-family:var(--head);font-size:120px;font-weight:800;line-height:1.02}
+h2{font-family:var(--head);font-size:72px;font-weight:800;line-height:1.08}
+h3{font-family:var(--head);font-size:36px;font-weight:700;line-height:1.2}
+p{font-size:28px;line-height:1.45}
+
+/* Étiquette de clé d’hôtel : le numéro d’étage */
+.head{display:flex;flex-direction:column;gap:18px}
+.keytag{align-self:flex-start;font-size:24px;font-weight:700;color:var(--chalk);background:var(--bloom);padding:8px 22px;border-radius:999px}
+.dark .keytag{background:var(--chalk);color:var(--night)}
+.lead{font-size:32px;color:var(--muted)}
+.dark .lead{color:#C9D8EC}
+
+/* Pied de page */
+.foot{position:absolute;left:128px;width:1664px;bottom:64px;display:flex;justify-content:space-between}
+.foot p{font-size:24px;color:var(--muted)}
+.dark .foot p{color:#AFC3DD}
+
+/* Cartes en forme de porte */
+.doors{display:grid;gap:32px}
+.door{display:flex;flex-direction:column;gap:14px;background:var(--chalk);border:2px solid var(--line);border-radius:200px 200px 24px 24px;padding:96px 36px 40px;align-items:center;text-align:center}
+.door.night{background:var(--night);border-color:var(--night);color:var(--chalk)}
+.door .num{font-family:var(--head);font-size:24px;font-weight:700;color:var(--chalk);background:var(--blue);padding:4px 18px;border-radius:999px}
+.door.night .num{background:var(--bloom)}
+.door .txt{font-size:26px;line-height:1.4;color:var(--muted)}
+.door.night .txt{color:#C9D8EC}
+
+/* Cartes simples */
+.card{display:flex;flex-direction:column;gap:14px;background:var(--chalk);border:2px solid var(--line);border-radius:24px;padding:36px}
+.card.night{background:var(--night);border-color:var(--night);color:var(--chalk)}
+.card .txt{font-size:26px;line-height:1.45;color:var(--muted)}
+.card.night .txt{color:#C9D8EC}
+
+/* Tableaux */
+table{font-size:26px;color:var(--ink)}
+.trh{background:var(--night)}
+.trh th{color:var(--chalk)}
+.tra{background:var(--chalk)}
+.trb{background:var(--sky)}
+
+/* Animations : la porte s’ouvre, les éléments montent */
+@keyframes rise{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:translateY(0)}}
+@keyframes doorIn{from{opacity:0;transform:translateY(80px) scale(0.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(194,24,91,0)}to{box-shadow:0 0 0 14px rgba(194,24,91,0.18)}}
+.a-rise{animation:rise 520ms cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i, 0) * 110ms)}
+.a-door{animation:doorIn 640ms cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i, 0) * 120ms + 150ms)}
+.a-fade{animation:fadeIn 600ms ease-out both;animation-delay:calc(var(--i, 0) * 110ms)}
+.a-glow{animation:doorIn 640ms cubic-bezier(.2,.7,.2,1) both, glow 1400ms ease-in-out 900ms 2 alternate both}
+
+/* Étapes au clic */
+.fragment{opacity:0;transform:translateY(32px);transition:opacity 400ms ease, transform 400ms ease}
+.fragment.visible{opacity:1;transform:translateY(0)}
+
+</style></head><body>
+<div id="stage">
+<section id="cover" class="dark" data-transition="fade" style="padding:128px;justify-content:space-between">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">DS1 · Développement Web · Spring Boot</p>
+<h1 class="a-rise" style="--i:1">Bienvenue à Hotel Booking</h1>
+<p class="lead a-rise" style="--i:2">Une API REST et une interface pour réserver une chambre d’hôtel</p>
+</div>
+<div class="doors" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+<div class="door night a-door" style="--i:0;border-color:#2C5A94"><p class="num">Chambre 101</p><h3>Mohamed Hamdi Atya</h3><p class="txt">Configuration, README, GitHub</p></div>
+<div class="door night a-door" style="--i:1;border-color:#2C5A94"><p class="num">Chambre 102</p><h3>Skander Ben Amara</h3><p class="txt">Modèle de données et relations</p></div>
+<div class="door night a-door" style="--i:2;border-color:#2C5A94"><p class="num">Chambre 103</p><h3>Ibrahim Khalil Achek</h3><p class="txt">Requêtes et règles métier</p></div>
+<div class="door night a-door" style="--i:3;border-color:#2C5A94"><p class="num">Chambre 104</p><h3>Karim Ben Amor</h3><p class="txt">API REST, erreurs, Postman</p></div>
+</div>
+<aside>Orateur : Hamdi. Bonjour, bienvenue dans notre hôtel : Hotel Booking, une API REST Spring Boot pour gérer les réservations d’une chaîne d’hôtels. Chaque membre de l’équipe a sa « chambre », c’est-à-dire sa partie du projet. Présenter rapidement les 4 membres.</aside>
+</section>
+
+<section id="contexte" data-transition="fade">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 1 · Contexte</p>
+<h2 class="a-rise" style="--i:1">Le besoin et le livrable</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px">
+<div class="card a-rise" style="--i:2"><h3>Le besoin</h3><p class="txt">Une chaîne d’hôtels veut gérer ses chambres et ses réservations. Un client réserve une chambre pour une période, ajoute des services (petit-déjeuner, transfert…) et paie en un ou plusieurs paiements.</p></div>
+<div class="card a-rise" style="--i:3"><h3>Le livrable</h3><p class="txt">Une API REST Spring Boot reliée à une base MySQL : CRUD complet, requêtes personnalisées, validation, gestion des erreurs, tests Postman et une interface web.</p></div>
+</div>
+<div class="a-glow" style="--i:4;background:var(--bloom);border-radius:24px;padding:40px 48px;animation-delay:500ms, 1200ms">
+<p style="font-family:var(--head);font-size:44px;font-weight:700;line-height:1.25;color:var(--chalk)">« Une réservation n’est jamais possible si la chambre est déjà prise. »</p>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>2</p></div>
+<aside>Orateur : Hamdi. Expliquer le besoin métier en une phrase, puis le livrable demandé par le sujet. Insister sur la phrase clé : toute la logique tourne autour de la disponibilité des chambres.</aside>
+</section>
+
+<section id="architecture" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 2 · Architecture</p>
+<h2 class="a-rise" style="--i:1">Une requête traverse l’hôtel</h2>
+</div>
+<div style="display:flex;align-items:center;gap:20px">
+<div class="card a-rise" style="--i:2;flex:1;align-items:center;text-align:center;padding:28px 16px;gap:6px"><p style="font-size:24px;color:var(--bloom);font-weight:700">Le client</p><h3>Postman</h3><p class="txt">requête JSON</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:3;width:56px;height:28px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:3;flex:1;align-items:center;text-align:center;padding:28px 16px;gap:6px"><p style="font-size:24px;color:var(--bloom);font-weight:700">La réception</p><h3>Controller</h3><p class="txt">HTTP et codes</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:4;width:56px;height:28px;background:var(--blue)"></x-shape>
+<div class="card night a-rise" style="--i:4;flex:1;align-items:center;text-align:center;padding:28px 16px;gap:6px"><p style="font-size:24px;color:#F4A9C6;font-weight:700">La direction</p><h3>Service</h3><p class="txt">règles métier</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:5;width:56px;height:28px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:5;flex:1;align-items:center;text-align:center;padding:28px 16px;gap:6px"><p style="font-size:24px;color:var(--bloom);font-weight:700">Le registre</p><h3>Repository</h3><p class="txt">Spring Data JPA</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:6;width:56px;height:28px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:6;flex:1;align-items:center;text-align:center;padding:28px 16px;gap:6px"><p style="font-size:24px;color:var(--bloom);font-weight:700">Les archives</p><h3>MySQL</h3><p class="txt">base hotel_db</p></div>
+</div>
+<svg class="a-fade" style="--i:7;width:1664px;height:40px" width="1664" height="40" viewBox="0 0 1664 40" aria-label="Un point parcourt la chaîne de gauche à droite">
+<line x1="40" y1="20" x2="1624" y2="20" stroke="#D3DCE8" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>
+<circle cx="0" cy="0" r="12" fill="#C2185B" transform="translate(40 20)">
+<animateMotion dur="4s" repeatCount="indefinite" path="M0 0 H1584"/>
+</circle>
+</svg>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px">
+<div class="a-rise" style="--i:8;display:flex;flex-direction:column;gap:10px"><h3>Technologies</h3><p class="txt" style="font-size:26px;color:var(--muted)">Java 17+ · Spring Boot 3.5 · Spring Data JPA · Bean Validation · MySQL · Lombok · Postman · JUnit 5</p></div>
+<div class="a-rise" style="--i:9;display:flex;flex-direction:column;gap:10px"><h3>Choix de conception</h3><p class="txt" style="font-size:26px;color:var(--muted)">CrudService et CrudController génériques : le CRUD est écrit une seule fois. Les règles métier restent dans le service.</p></div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>3</p></div>
+<aside>Orateur : Hamdi. Comparer avec un hôtel : le client (Postman) arrive à la réception (Controller), la direction applique les règles (Service), le registre (Repository) lit et écrit dans les archives (MySQL). Expliquer le CRUD générique.</aside>
+</section>
+
+<section id="modele" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 3 · Modèle de données</p>
+<h2 class="a-rise" style="--i:1">7 entités, comme les services d’un hôtel</h2>
+</div>
+<div class="a-rise" style="--i:2">
+<table>
+<tr class="trh"><th style="width:18%">Entité</th><th style="width:42%">Attributs principaux</th><th style="width:40%">Relations</th></tr>
+<tr class="tra"><td>Hotel</td><td>name, city, address, stars</td><td>1 → N Room</td></tr>
+<tr class="trb"><td>RoomType</td><td>name, basePrice, capacity</td><td>1 → N Room</td></tr>
+<tr class="tra"><td>Room</td><td>number, floor, status</td><td>N → 1 Hotel, N → 1 RoomType</td></tr>
+<tr class="trb"><td>Guest</td><td>firstName, lastName, email (unique)</td><td>1 → N Reservation</td></tr>
+<tr class="tra"><td>Reservation</td><td>checkIn, checkOut, status, totalPrice</td><td>N → 1 Guest, N → 1 Room, N ↔ N Extra</td></tr>
+<tr class="trb"><td>Extra</td><td>name, price</td><td>N ↔ N Reservation</td></tr>
+<tr class="tra"><td>Payment</td><td>amount, method, paymentDate</td><td>N → 1 Reservation</td></tr>
+</table>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>4</p></div>
+<aside>Orateur : Skander. Présenter les 7 entités et leurs attributs clés. Énumérations : RoomStatus (ACTIVE, MAINTENANCE), ReservationStatus (PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED), PaymentMethod (CASH, CARD, TRANSFER). Validations : @NotBlank, @Email, @Min sur stars…</aside>
+</section>
+
+<section id="relations" data-transition="fade">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 3 · Relations</p>
+<h2 class="a-rise" style="--i:1">Les relations JPA</h2>
+</div>
+<div class="doors" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div class="door a-door" style="--i:0"><p class="num">1 → N</p><h3>@ManyToOne / @OneToMany</h3><p class="txt">Hotel → Room<br>RoomType → Room<br>Guest → Reservation<br>Room → Reservation<br>Reservation → Payment</p></div>
+<div class="door night a-door" style="--i:1"><p class="num">N ↔ N</p><h3>@ManyToMany</h3><p class="txt">Reservation ↔ Extra<br>Table de jointure reservation_extra<br>FetchType.EAGER : petite collection, pas de LazyInitializationException</p></div>
+<div class="door a-door" style="--i:2"><p class="num">Choix</p><h3>Choix techniques</h3><p class="txt"><b>mappedBy</b> : une seule clé étrangère, côté @ManyToOne<br><b>@JsonIgnore</b> côté inverse : pas de boucle JSON infinie</p></div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>5</p></div>
+<aside>Orateur : Skander. Le côté @ManyToOne porte la clé étrangère (@JoinColumn) ; le côté @OneToMany(mappedBy) ne fait que pointer. La seule relation N-N est Reservation ↔ Extra, avec la table reservation_extra.</aside>
+</section>
+
+<section id="requetes" class="dark" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 4 · Repository</p>
+<h2 class="a-rise" style="--i:1">Requêtes personnalisées</h2>
+</div>
+<div class="a-rise" style="--i:2">
+<table style="color:var(--ink)">
+<tr style="background:#13447F"><th style="width:36%;color:var(--chalk)">Besoin métier</th><th style="width:40%;color:var(--chalk)">Endpoint</th><th style="width:24%;color:var(--chalk)">Type</th></tr>
+<tr class="tra"><td>Hôtels d’une ville</td><td>/api/hotels/city/{city}</td><td>Dérivée</td></tr>
+<tr class="trb"><td>Chambres pour N personnes</td><td>/api/rooms/search</td><td>Dérivée imbriquée</td></tr>
+<tr style="background:#FBE4EC"><td>Chambres libres sur une période</td><td>/api/rooms/available</td><td>JPQL + NOT EXISTS</td></tr>
+<tr class="trb"><td>Réservations d’une période</td><td>/api/reservations/period</td><td>Dérivée Between</td></tr>
+<tr class="tra"><td>Clients les plus actifs</td><td>/api/guests/top</td><td>JPQL + GROUP BY</td></tr>
+<tr class="trb"><td>Chiffre d’affaires par hôtel</td><td>/api/payments/stats/revenue-by-hotel</td><td>JPQL + SUM</td></tr>
+</table>
+</div>
+<p class="a-rise" style="--i:3;font-size:28px;color:#C9D8EC">La ligne rose est la requête phare : elle trouve les chambres libres pour des dates données.</p>
+<div class="foot"><p>Hotel Booking · DS1</p><p>6</p></div>
+<aside>Orateur : Ibrahim. Requête dérivée : Spring génère le SQL à partir du nom de la méthode. Requête phare : findAvailableRooms, avec NOT EXISTS sur les réservations non annulées qui chevauchent la période. Les statistiques sont projetées dans les DTO GuestActivity et HotelRevenue.</aside>
+</section>
+
+<section id="regles" data-transition="fade">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 4 · Service</p>
+<h2 class="a-rise" style="--i:1">Le règlement de l’hôtel</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px">
+<div class="card a-rise" style="--i:2;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="Clock" style="color:var(--blue);width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Dates valides</h3></div><p class="txt">Départ après l’arrivée, arrivée jamais dans le passé.</p></div>
+<div class="card night a-rise" style="--i:3;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="Lock" style="color:#F4A9C6;width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Pas de double réservation</h3></div><p class="txt">Dates qui se chevauchent sur la même chambre : refus 409.</p></div>
+<div class="card a-rise" style="--i:4;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="Wrench" style="color:var(--blue);width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Chambre en maintenance</h3></div><p class="txt">Une chambre MAINTENANCE n’est pas réservable.</p></div>
+<div class="card a-rise" style="--i:5;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="Chart" style="color:var(--blue);width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Prix calculé</h3></div><p class="txt">Nuits × prix du type de chambre + somme des extras.</p></div>
+<div class="card a-rise" style="--i:6;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="Key" style="color:var(--blue);width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Paiement plafonné</h3></div><p class="txt">Jamais plus que le reste à payer, jamais sur une réservation annulée.</p></div>
+<div class="card a-rise" style="--i:7;padding:32px"><div style="display:flex;gap:16px;align-items:center"><x-icon name="CheckCircle" style="color:var(--blue);width:44px;height:44px;flex:none"></x-icon><h3 style="font-size:32px">Confirmation et annulation</h3></div><p class="txt">Payée en totalité : PENDING → CONFIRMED. Séjour commencé : annulation refusée.</p></div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>7</p></div>
+<aside>Orateur : Ibrahim. Règle de chevauchement : deux périodes se chevauchent si checkIn &lt; fin ET checkOut &gt; début (requête existsOverlap). Le prix est calculé côté serveur dans prepare(), le client ne peut pas l’imposer. Ces règles lèvent BusinessException (400) ou ConflictException (409).</aside>
+</section>
+
+<section id="api" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 5 · Controller</p>
+<h2 class="a-rise" style="--i:1">API REST et gestion des erreurs</h2>
+</div>
+<div style="display:flex;gap:40px">
+<div class="a-rise" style="--i:2;flex:3;display:flex;flex-direction:column;gap:20px">
+<table>
+<tr class="trh"><th style="width:22%">Méthode</th><th style="width:58%">URL</th><th style="width:20%">Code</th></tr>
+<tr class="tra"><td>GET</td><td>/api/{res} · /api/{res}/{id}</td><td>200</td></tr>
+<tr class="trb"><td>POST</td><td>/api/{res}</td><td>201</td></tr>
+<tr class="tra"><td>PUT</td><td>/api/{res}/{id}</td><td>200</td></tr>
+<tr class="trb"><td>DELETE</td><td>/api/{res}/{id}</td><td>204</td></tr>
+<tr class="tra"><td>PATCH</td><td>/api/reservations/{id}/cancel</td><td>200</td></tr>
+</table>
+<p style="font-size:24px;color:var(--muted)">{res} : hotels, room-types, rooms, guests, reservations, extras, payments</p>
+</div>
+<div style="flex:2;display:flex;flex-direction:column;gap:20px">
+<div class="card a-rise" style="--i:3;flex-direction:row;align-items:center;gap:24px;padding:24px 28px"><p style="font-family:var(--head);font-size:44px;font-weight:800;color:var(--blue)">400</p><p class="txt">Validation, JSON invalide, règle métier</p></div>
+<div class="card a-rise" style="--i:4;flex-direction:row;align-items:center;gap:24px;padding:24px 28px"><p style="font-family:var(--head);font-size:44px;font-weight:800;color:var(--blue)">404</p><p class="txt">Hôtel, client ou chambre introuvable</p></div>
+<div class="card night a-glow" style="flex-direction:row;align-items:center;gap:24px;padding:24px 28px;animation-delay:550ms, 1300ms"><p style="font-family:var(--head);font-size:44px;font-weight:800;color:#F4A9C6">409</p><p class="txt">Complet : chambre déjà réservée</p></div>
+<p class="a-rise" style="--i:6;font-size:24px;color:var(--muted)"><b>@RestControllerAdvice</b> : un seul format JSON pour toutes les erreurs.</p>
+</div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>8</p></div>
+<aside>Orateur : Karim. Le même contrat CRUD pour les 7 ressources grâce au CrudController générique. Codes HTTP : 201 à la création, 204 à la suppression. Le 409, c’est le panneau « complet » de l’hôtel. GlobalExceptionHandler renvoie toujours {timestamp, status, error, message, details}.</aside>
+</section>
+
+<section id="tests" data-transition="fade">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 5 · Tests et organisation</p>
+<h2 class="a-rise" style="--i:1">Tests et travail en équipe</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px">
+<div class="card a-rise" style="--i:2;gap:18px">
+<h3>Tests</h3>
+<p class="txt"><b>Postman</b> : collection lancée avec le Runner, IDs gardés dans des variables</p>
+<p class="txt">Chaque requête vérifie le code HTTP, le total calculé et le statut</p>
+<p class="txt">Requêtes « ERROR » pour les cas 400, 404 et 409</p>
+<p class="txt"><b>JUnit 5 + Mockito</b> : ReservationServiceTest</p>
+</div>
+<div class="card night a-rise" style="--i:3;gap:18px">
+<h3>GitHub</h3>
+<p class="txt">Dépôt Hamdiatya09/hotel-booking, branche main protégée, une branche par membre.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<p class="a-door" style="--i:3;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">branche</p>
+<p class="a-door" style="--i:4;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">commit</p>
+<p class="a-door" style="--i:5;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">push</p>
+<p class="a-door" style="--i:6;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">Pull Request</p>
+<p class="a-door" style="--i:7;font-size:24px;font-weight:700;color:var(--chalk);background:var(--bloom);padding:8px 20px;border-radius:999px">merge</p>
+</div>
+</div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>9</p></div>
+<aside>Orateur : Karim. Lancer la démo Postman en direct si possible : créer une réservation (201 avec totalPrice), même chambre mêmes dates (409), hôtel avec stars = 9 (400), hôtel inexistant (404), paiement final → CONFIRMED. Puis montrer l’interface web et le dépôt GitHub avec les Pull Requests de chaque membre.</aside>
+</section>
+
+<section id="navigation" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 6 · Navigation</p>
+<h2 class="a-rise" style="--i:1">La connexion entre les pages</h2>
+</div>
+<div style="display:flex;align-items:center;gap:8px">
+<div class="card a-rise" style="--i:2;flex:1;padding:24px 16px;gap:8px;align-items:center;text-align:center"><p style="font-size:24px;font-weight:700;color:var(--bloom)">#/dashboard</p><h3 style="font-size:30px">Tableau de bord</h3><p class="txt" style="font-size:24px">GET stats</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:3;width:40px;height:24px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:3;flex:1;padding:24px 16px;gap:8px;align-items:center;text-align:center"><p style="font-size:24px;font-weight:700;color:var(--bloom)">#/reserver</p><h3 style="font-size:30px">Réserver</h3><p class="txt" style="font-size:24px">GET rooms/available</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:4;width:40px;height:24px;background:var(--blue)"></x-shape>
+<div class="card night a-rise" style="--i:4;flex:1;padding:24px 16px;gap:8px;align-items:center;text-align:center"><p style="font-size:24px;font-weight:700;color:#F4A9C6">fenêtre</p><h3 style="font-size:30px">Réservation</h3><p class="txt" style="font-size:24px">POST reservations</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:5;width:40px;height:24px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:5;flex:1;padding:24px 16px;gap:8px;align-items:center;text-align:center"><p style="font-size:24px;font-weight:700;color:var(--bloom)">#/reservations</p><h3 style="font-size:30px">Réservations</h3><p class="txt" style="font-size:24px">PATCH cancel</p></div>
+<x-shape kind="arrow-right" class="a-fade" style="--i:6;width:40px;height:24px;background:var(--blue)"></x-shape>
+<div class="card a-rise" style="--i:6;flex:1;padding:24px 16px;gap:8px;align-items:center;text-align:center"><p style="font-size:24px;font-weight:700;color:var(--bloom)">fenêtre</p><h3 style="font-size:30px">Encaisser</h3><p class="txt" style="font-size:24px">POST payments</p></div>
+</div>
+<p class="a-rise" style="--i:7;font-size:24px;color:var(--muted)">Le parcours d’une réservation, de gauche à droite. Toutes les URL de l’API commencent par /api/.</p>
+<div class="card night a-rise" style="--i:8;gap:16px">
+<h3>Le menu relie toutes les pages</h3>
+<p class="txt">Chaque lien du menu change l’adresse (#/…). La fonction render() lit l’adresse et affiche la bonne page, sans recharger. Même serveur que l’API : pas de problème CORS.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<p class="a-door" style="--i:8;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">Hôtels et chambres · hotels, rooms, room-types</p>
+<p class="a-door" style="--i:9;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">Clients · guests</p>
+<p class="a-door" style="--i:10;font-size:24px;font-weight:700;color:var(--night);background:var(--chalk);padding:8px 20px;border-radius:999px">Services · extras</p>
+</div>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>10</p></div>
+<aside>Orateur : Hamdi. Montrer le parcours : le tableau de bord donne la vue d’ensemble ; « Nouvelle réservation » ouvre Réserver ; on cherche les chambres libres (GET /api/rooms/available) ; on clique sur une porte, la fenêtre de réservation envoie POST /api/reservations ; on arrive sur Réservations où l’on peut annuler (PATCH /api/reservations/{id}/cancel) ou Encaisser (POST /api/payments). Quand tout est payé, la réservation passe à CONFIRMED. Le menu de gauche relie toutes les pages : le routeur lit l’adresse après # et affiche la page. Faire la démo en direct sur localhost:8081.</aside>
+</section>
+
+<section id="angular" data-transition="fade" style="gap:40px">
+<div class="head">
+<p class="keytag a-rise" style="--i:0">Étage 6 · Front-end</p>
+<h2 class="a-rise" style="--i:1">Angular appelle notre API REST</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px">
+<div class="card a-rise" style="--i:2;padding:32px"><h3>Composants</h3><p class="txt">@Component, @Input / @Output, cycle de vie : ngOnInit, ngOnChanges, ngOnDestroy</p></div>
+<div class="card a-rise" style="--i:3;padding:32px"><h3>Modèles HTML</h3><p class="txt">{{ }}, [ ], ( ), [(ngModel)], @if / @for, pipes : date, currency</p></div>
+<div class="card night a-rise" style="--i:4;padding:32px"><h3>Services</h3><p class="txt">@Injectable, inject(HttpClient), get / post / put / delete vers /api/…</p></div>
+<div class="card a-rise" style="--i:5;padding:32px"><h3>Signals et RxJS</h3><p class="txt">signal() met l’écran à jour, Observable + subscribe() reçoit la réponse</p></div>
+</div>
+<div class="a-glow" style="background:var(--night);border-radius:24px;padding:32px 40px;display:flex;flex-direction:column;gap:6px;animation-delay:700ms, 1400ms">
+<p style="font-family:'Courier New', monospace;font-size:26px;line-height:1.4;color:#C9D8EC">private http = inject(HttpClient);</p>
+<p style="font-family:'Courier New', monospace;font-size:26px;line-height:1.4;color:var(--chalk)">getAvailable(hotelId, checkIn, checkOut): Observable&lt;Room[]&gt; {</p>
+<p style="font-family:'Courier New', monospace;font-size:26px;line-height:1.4;color:var(--chalk)">&#160;&#160;return this.http.get&lt;Room[]&gt;('/api/rooms/available', { params: { hotelId, checkIn, checkOut } });</p>
+<p style="font-family:'Courier New', monospace;font-size:26px;line-height:1.4;color:var(--chalk)">}</p>
+</div>
+<div class="foot"><p>Hotel Booking · DS1</p><p>11</p></div>
+<aside>Orateur : Hamdi. Côté client, Angular parle à l’API Spring Boot en JSON. Le composant affiche les données, le service appelle l’API avec HttpClient, et signal() met l’écran à jour quand la réponse arrive. Exemple : la recherche des chambres libres appelle /api/rooms/available. Les fonctions Angular viennent de notre projet my-angular-app (composants User, Department, Task, services UserService et DepartmentService). L’interface de démo actuelle est en HTML/JavaScript servie par Spring Boot ; Angular suit exactement le même principe d’appel à l’API.</aside>
+</section>
+
+<section id="merci" class="bloom" style="padding:128px;justify-content:center;gap:40px">
+<p class="keytag a-rise" style="--i:0;background:var(--chalk);color:var(--bloom)">Check-out</p>
+<h1 class="a-rise" style="--i:1;font-size:140px;color:var(--chalk)">Merci pour votre séjour</h1>
+<p class="a-rise" style="--i:2;font-family:var(--head);font-size:56px;font-weight:700;color:var(--chalk)">Des questions ? La réception est ouverte.</p>
+<div class="a-rise" style="--i:3;display:flex;flex-direction:column;gap:10px">
+<p style="font-size:32px;color:#FFE3EE">github.com/Hamdiatya09/hotel-booking</p>
+<p style="font-size:28px;color:#FFE3EE">Mohamed Hamdi Atya · Skander Ben Amara · Ibrahim Khalil Achek · Karim Ben Amor</p>
+</div>
+<aside>Tous. Remercier le jury et répondre aux questions. Chacun répond en priorité sur sa partie, mais tout le monde doit pouvoir expliquer les annotations, les relations et les méthodes principales.</aside>
+</section>
+
+</div>
+<div id="nav">← → ou clic pour changer de slide · F pour plein écran</div>
+<script>
+const S=[...document.querySelectorAll('#stage>section')];let i=0;
+const st=document.getElementById('stage');
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='translate(-50%,-50%) scale('+k+')';}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,j)=>s.classList.toggle('on',j===i));location.hash=i+1;}
+addEventListener('resize',fit);addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))show(i+1);if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.();});
+addEventListener('click',e=>show(e.clientX<innerWidth/3?i-1:i+1));
+fit();show((parseInt(location.hash.slice(1))||1)-1);
+</script></body></html>
